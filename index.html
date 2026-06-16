@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>共享洗护项目投标评估与盈利测算系统 v15.0</title>
+    <!-- Google Fonts for premium typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <!-- PDF Export Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        body { 
+            background-color: #f8fafc; 
+            font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .premium-card { 
+            background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 24px; 
+            box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.01), 0 10px 15px -3px rgba(15, 23, 42, 0.02), 0 0 0 1px rgba(15, 23, 42, 0.01);
+            padding: 32px; 
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); 
+        }
+        .premium-card:hover {
+            box-shadow: 0 20px 25px -5px rgba(79, 70, 229, 0.04), 0 10px 10px -5px rgba(79, 70, 229, 0.02);
+            border-color: rgba(79, 70, 229, 0.2);
+        }
+
+        /* KPI Card Styling with glassmorphism */
+        .kpi-card {
+            border-radius: 20px;
+            padding: 24px;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.6), 0 4px 6px -1px rgba(0, 0, 0, 0.01);
+        }
+        .kpi-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 70%);
+            border-radius: 50%;
+            transform: translate(30px, -30px);
+        }
+        .kpi-card:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.8), 0 10px 20px -6px rgba(79, 70, 229, 0.1);
+        }
+
+        .glow-btn {
+            background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+            box-shadow: 0 4px 16px 0 rgba(79, 70, 229, 0.25);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .glow-btn:hover {
+            box-shadow: 0 8px 24px 0 rgba(79, 70, 229, 0.4);
+            transform: translateY(-2px);
+        }
+        .glow-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Toast notifications system */
+        .toast-enter-active, .toast-leave-active {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .toast-enter-from {
+            opacity: 0;
+            transform: translateY(-20px) scale(0.9);
+        }
+        .toast-leave-to {
+            opacity: 0;
+            transform: translateY(-20px) scale(0.9);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased bg-slate-50">
+
+<div id="app" class="relative">
+
+    <!-- Toast Notification Dialog -->
+    <transition name="toast">
+        <div v-if="toast.show" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-4 bg-slate-900/95 backdrop-blur-md text-white px-7 py-5 rounded-2xl shadow-2xl border border-white/10 max-w-lg w-[90%] md:w-auto">
+            <div :class="toast.type === 'error' ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400'" class="p-2.5 rounded-xl">
+                <svg v-if="toast.type === 'error'" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <svg v-else class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <div class="text-base font-semibold tracking-wide pr-2">
+                {{ toast.message }}
+            </div>
+            <button @click="toast.show = false" class="text-slate-400 hover:text-white transition ml-auto p-1">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+    </transition>
+
+    <!-- Glassmorphic Loading Overlay for PDF export -->
+    <div id="loading-overlay" class="fixed inset-0 bg-slate-950/50 backdrop-blur-md z-50 hidden flex-col items-center justify-center transition-all duration-300">
+        <div class="bg-white/95 border border-slate-100 p-10 rounded-3xl shadow-2xl flex flex-col items-center max-w-md text-center">
+            <div class="relative w-20 h-20 mb-5">
+                <div class="absolute inset-0 rounded-full border-4 border-indigo-100"></div>
+                <div class="absolute inset-0 rounded-full border-4 border-indigo-600 border-t-transparent animate-spin"></div>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800">正在编译可行性评估报告</h3>
+            <p class="text-sm text-slate-500 mt-3 leading-relaxed">系统正基于底层沙盘算法对设备密度、盈亏临界点及投资收益比进行诊断排查，请稍候...</p>
+        </div>
+    </div>
+
+    <!-- MAIN BODY CONTAINER -->
+    <div class="p-4 sm:p-6 lg:p-8 max-w-[1700px] mx-auto space-y-8">
+        
+        <!-- Header Controls Panel -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 pb-6 border-b border-slate-200">
+            <div class="flex items-center gap-5">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-200 shrink-0">
+                    <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">共享洗护项目盈利测算系统</h1>
+                    <p class="text-sm sm:text-base text-slate-500 font-semibold mt-1">
+                        三维主动数据推演大屏 · 快速复核并诊断标书可行性
+                        <span class="ml-3 bg-indigo-50 text-indigo-700 text-xs px-2.5 py-1 rounded-md font-bold uppercase">V15.0 MAX</span>
+                    </p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 w-full md:w-auto">
+                <button @click="exportToPDF" class="glow-btn flex-1 md:flex-none flex items-center justify-center gap-2 text-white px-6 py-3.5 rounded-xl font-bold text-base">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    导出分析报告
+                </button>
+                <button @click="resetDefaults" class="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-6 py-3.5 rounded-xl shadow-sm font-bold text-base transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    重置默认模型
+                </button>
+            </div>
+        </header>
+
+        <!-- Dynamic Overview Banner -->
+        <section class="premium-card bg-gradient-to-r from-slate-900 to-indigo-950 text-white border-none shadow-xl relative overflow-hidden py-8">
+            <div class="absolute -right-12 -bottom-12 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl"></div>
+            <div class="absolute right-1/4 -top-12 w-64 h-64 bg-violet-500/10 rounded-full blur-3xl"></div>
+            
+            <div class="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8">
+                <div>
+                    <span class="bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-sm px-3.5 py-1.5 rounded-full font-bold uppercase tracking-wider">当前评估标段</span>
+                    <h2 class="text-3xl sm:text-4xl font-black tracking-tight mt-3 text-white">{{ projects[selectedKey].name }}</h2>
+                    <div class="flex flex-wrap gap-x-8 gap-y-3 mt-4 text-base text-slate-300">
+                        <span class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+                            年总营收: <strong class="text-white">¥{{ formatMoney(currentStats.revenue) }}</strong>
+                        </span>
+                        <span class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            固定投入: <strong class="text-white">¥{{ formatMoney(currentStats.totalInvest) }}</strong>
+                        </span>
+                        <span class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+                            运营总成本: <strong class="text-indigo-200">¥{{ formatMoney(currentStats.totalCost) }}</strong>
+                        </span>
+                    </div>
+                </div>
+                <div class="bg-white/10 backdrop-blur-md border border-white/15 p-5 rounded-2xl w-full lg:w-auto flex flex-col sm:flex-row items-start sm:items-center gap-5">
+                    <div class="flex-1">
+                        <label class="block text-sm font-bold text-slate-300 uppercase tracking-wider mb-2">调整特许服务年限</label>
+                        <div class="relative">
+                            <input type="number" v-model.number="projects[selectedKey].contractYears" 
+                                   class="w-full sm:w-40 bg-slate-950/40 border border-white/10 hover:border-indigo-400/50 focus:border-indigo-500 rounded-xl px-5 py-3 text-white font-mono font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition text-center text-lg"
+                                   @input="recalc">
+                            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-semibold">年</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================================== -->
+        <!-- CORE 3-COLUMN DASHBOARD ROW (Selector/Inputs | Doughnut Chart | KPI Matrix)    -->
+        <!-- ============================================================================== -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-12 gap-8 items-stretch">
+            
+            <!-- COLUMN 1: Control Panel (Project Selector + Active Parameters Input) -->
+            <div class="xl:col-span-4 flex flex-col space-y-6 h-full">
+                
+                <!-- 切换品类模块 -->
+                <div class="premium-card shrink-0 py-6">
+                    <label class="block text-sm font-bold text-slate-400 uppercase tracking-widest mb-3">切换业务品类模型</label>
+                    <div class="relative">
+                        <select v-model="selectedKey" @change="updateCharts" 
+                                class="w-full p-4 border border-slate-200 rounded-xl bg-slate-50 hover:bg-slate-100/50 focus:bg-white text-slate-800 font-bold text-base focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition cursor-pointer appearance-none pr-12">
+                            <option v-for="(proj, key) in projects" :key="key" :value="key">{{ proj.name }}</option>
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-slate-400">
+                            <svg class="fill-current h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                                <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Parameters Editor Panel -->
+                <div class="premium-card p-0 overflow-hidden flex-1 flex flex-col">
+                    <div class="flex border-b border-slate-100 bg-slate-50/50 p-2 gap-1.5 shrink-0">
+                        <button class="flex-1 py-4 text-center rounded-xl font-bold text-sm transition duration-200 flex items-center justify-center gap-2"
+                                @click="activeTab = 'revenue'"
+                                :class="activeTab === 'revenue' ? 'bg-white text-indigo-600 shadow-md' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/50'">
+                            预期年收入
+                        </button>
+                        <button class="flex-1 py-4 text-center rounded-xl font-bold text-sm transition duration-200 flex items-center justify-center gap-2"
+                                @click="activeTab = 'invest'"
+                                :class="activeTab === 'invest' ? 'bg-white text-indigo-600 shadow-md' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/50'">
+                            固定投入
+                        </button>
+                        <button class="flex-1 py-4 text-center rounded-xl font-bold text-sm transition duration-200 flex items-center justify-center gap-2"
+                                @click="activeTab = 'cost'"
+                                :class="activeTab === 'cost' ? 'bg-white text-indigo-600 shadow-md' : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100/50'">
+                            运营总成本
+                        </button>
+                    </div>
+
+                    <!-- Inner parameters body -->
+                    <div class="p-6 flex-1 flex flex-col justify-start">
+                        
+                        <!-- TAB 1: 预期年收入 -->
+                        <div v-if="activeTab === 'revenue'" class="flex-1 flex flex-col justify-around space-y-6">
+                            <div class="grid grid-cols-2 gap-5">
+                                <div class="space-y-2">
+                                    <label class="block text-sm font-bold text-slate-500 uppercase tracking-wider">设备数量 (台)</label>
+                                    <input type="number" v-model.number="projects[selectedKey].count" class="w-full p-3 border border-slate-200 focus:border-indigo-500 bg-slate-50/80 focus:bg-white text-slate-900 font-extrabold text-base rounded-xl text-center focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition duration-300" @input="onCountOrDaysChange">
+                                </div>
+                                <div class="space-y-2">
+                                    <label class="block text-sm font-bold text-slate-500 uppercase tracking-wider">运营天数 (天/年)</label>
+                                    <input type="number" v-model.number="projects[selectedKey].days" class="w-full p-3 border border-slate-200 focus:border-indigo-500 bg-slate-50/80 focus:bg-white text-slate-900 font-extrabold text-base rounded-xl text-center focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition duration-300" @input="onCountOrDaysChange">
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                <label class="block text-sm font-bold text-slate-500 uppercase tracking-wider">预期年营业收入 (元)</label>
+                                <div class="relative">
+                                    <span class="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-lg">¥</span>
+                                    <input type="number" v-model.number="projects[selectedKey].revenue" class="w-full pl-10 pr-5 py-4 border border-slate-200 focus:border-indigo-500 bg-slate-50 focus:bg-white text-slate-900 font-mono font-extrabold text-xl rounded-xl focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition duration-300" @input="onRevenueInputChange">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-5">
+                                <div class="space-y-2">
+                                    <span class="text-sm font-bold text-slate-500 uppercase tracking-wider">单次价格 (元)</span>
+                                    <input type="number" step="0.1" v-model.number="projects[selectedKey].price" @input="onPriceOrFreqChange" class="w-full p-3 border border-slate-200 focus:border-indigo-500 bg-slate-50 focus:bg-white rounded-xl font-bold font-mono text-center text-base focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition duration-300">
+                                </div>
+                                <div class="space-y-2">
+                                    <span class="text-sm font-bold text-slate-500 uppercase tracking-wider">单机频次 (次)</span>
+                                    <input type="number" step="0.1" v-model.number="projects[selectedKey].freq" @input="onPriceOrFreqChange" class="w-full p-3 border border-slate-200 focus:border-indigo-500 bg-slate-50 focus:bg-white rounded-xl font-bold font-mono text-center text-base focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition duration-300">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 2: 固定投入 -->
+                        <div v-if="activeTab === 'invest'" class="flex-1 flex flex-col justify-around space-y-6">
+                            <div class="grid grid-cols-2 gap-5">
+                                <div class="space-y-2">
+                                    <label class="block text-sm font-bold text-slate-500 uppercase tracking-wider">特许期限 (年)</label>
+                                    <input type="number" v-model.number="projects[selectedKey].contractYears" class="w-full p-3 border border-slate-200 focus:border-indigo-500 bg-slate-50/80 focus:bg-white text-slate-900 font-extrabold text-base rounded-xl text-center focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition duration-300" @input="recalc">
+                                </div>
+                                <div class="space-y-2">
+                                    <label class="block text-sm font-bold text-slate-500 uppercase tracking-wider">学生总数 (人)</label>
+                                    <input type="number" v-model.number="projects[selectedKey].students" class="w-full p-3 border border-slate-200 focus:border-indigo-500 bg-slate-50/80 focus:bg-white text-slate-900 font-extrabold text-base rounded-xl text-center focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition duration-300" @input="recalc">
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                <label class="block text-sm font-bold text-slate-500 uppercase tracking-wider">前期固定投入总额 (元)</label>
+                                <div class="relative">
+                                    <span class="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-lg">¥</span>
+                                    <input type="number" v-model.number="projects[selectedKey].totalInvest" class="w-full pl-10 pr-5 py-4 border border-slate-200 focus:border-indigo-500 bg-slate-50 focus:bg-white text-slate-900 font-mono font-extrabold text-xl rounded-xl focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition duration-300" @input="onInvestInputChange">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-5">
+                                <div class="space-y-2">
+                                    <span class="text-sm font-bold text-slate-500 uppercase tracking-wider">单台设备进价 (元)</span>
+                                    <input type="number" v-model.number="projects[selectedKey].equipPrice" @input="onInvestBreakdownChange" class="w-full p-3 border border-slate-200 focus:border-indigo-500 bg-slate-50 focus:bg-white rounded-xl font-bold font-mono text-center text-base focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition duration-300">
+                                </div>
+                                <div class="space-y-2">
+                                    <span class="text-sm font-bold text-slate-500 uppercase tracking-wider">其他前期改造 (元)</span>
+                                    <input type="number" v-model.number="projects[selectedKey].otherInvest" @input="onInvestBreakdownChange" class="w-full p-3 border border-slate-200 focus:border-indigo-500 bg-slate-50 focus:bg-white rounded-xl font-bold font-mono text-center text-base focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition duration-300">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 3: 运营总成本 -->
+                        <div v-if="activeTab === 'cost'" class="flex-1 flex flex-col justify-around space-y-6">
+                            <div class="grid grid-cols-2 gap-4 shrink-0 bg-slate-50 p-3 rounded-xl border border-slate-200/60">
+                                <div class="flex flex-col justify-center border-r border-slate-200">
+                                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">管理分成诊断</span>
+                                    <span class="text-xs font-bold text-slate-700 mt-1">{{ projects[selectedKey].mgmtFeeFixed ? '单台固定100元/年' : '按比例扣点分成' }}</span>
+                                </div>
+                                <div class="flex flex-col justify-center pl-2">
+                                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">成本对冲占比</span>
+                                    <span class="text-lg font-extrabold text-rose-600 mt-0.5">{{ currentStats.revenue > 0 ? ((currentStats.totalCost / currentStats.revenue) * 100).toFixed(1) : '0.0' }}%</span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider">年度运营总成本 (元)</label>
+                                <div class="relative">
+                                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">¥</span>
+                                    <input type="number" v-model.number="projects[selectedKey].totalCost" class="w-full pl-8 pr-4 py-3 border border-slate-200 focus:border-indigo-500 bg-slate-50 focus:bg-white text-slate-900 font-mono font-extrabold rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/10 transition" @input="onCostInputChange">
+                                </div>
+                            </div>
+                            
+                            <!-- Fully Editable Component Cost Manual Inputs (WITH PROPORTION RATIOS) -->
+                            <div class="space-y-3 bg-slate-50 p-4 rounded-2xl border border-slate-150">
+                                <span class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest block">分项运营成本精准微调 (金额与比例双向联动)</span>
+                                
+                                <div class="grid grid-cols-3 gap-3">
+                                    <!-- 水电与运维 -->
+                                    <div class="space-y-1.5 group">
+                                        <div class="h-1 w-full bg-[#f43f5e] rounded-full opacity-50 group-hover:opacity-100 transition-opacity"></div>
+                                        <span class="text-[10px] font-bold text-slate-500 block text-center truncate">水电与运维</span>
+                                        <div class="relative">
+                                            <input type="number" v-model.number="projects[selectedKey].costOp" @input="onComponentCostInputChange" 
+                                                   class="w-full p-2 border border-slate-200 focus:border-[#f43f5e] bg-white text-slate-800 font-bold font-mono text-center text-xs rounded-lg focus:outline-none focus:ring-2 focus:ring-[#f43f5e]/10 transition">
+                                        </div>
+                                        <div class="relative flex items-center">
+                                            <input type="number" step="0.1" :value="(projects[selectedKey].ratioOp * 100).toFixed(1)" @change="e => updateRatio('ratioOp', e.target.value)" 
+                                                   class="w-full p-1.5 border border-slate-200 focus:border-[#f43f5e] bg-slate-100/50 focus:bg-white text-[#f43f5e] font-bold font-mono text-center text-[10px] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#f43f5e]/10 transition">
+                                            <span class="absolute right-2 text-[9px] text-slate-400 font-bold">%</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- 校方分成 -->
+                                    <div class="space-y-1.5 group">
+                                        <div class="h-1 w-full bg-[#f59e0b] rounded-full opacity-50 group-hover:opacity-100 transition-opacity"></div>
+                                        <span class="text-[10px] font-bold text-slate-500 block text-center truncate">校方分成</span>
+                                        <div class="relative">
+                                            <input type="number" v-model.number="projects[selectedKey].costMgmt" @input="onComponentCostInputChange" 
+                                                   class="w-full p-2 border border-slate-200 focus:border-[#f59e0b] bg-white text-slate-800 font-bold font-mono text-center text-xs rounded-lg focus:outline-none focus:ring-2 focus:ring-[#f59e0b]/10 transition disabled:opacity-50 disabled:bg-slate-200"
+                                                   :disabled="projects[selectedKey].mgmtFeeFixed">
+                                        </div>
+                                        <div class="relative flex items-center">
+                                            <input type="number" step="0.1" :value="(projects[selectedKey].ratioMgmt * 100).toFixed(1)" @change="e => updateRatio('ratioMgmt', e.target.value)" 
+                                                   class="w-full p-1.5 border border-slate-200 focus:border-[#f59e0b] bg-slate-100/50 focus:bg-white text-[#f59e0b] font-bold font-mono text-center text-[10px] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#f59e0b]/10 transition disabled:opacity-50 disabled:bg-slate-200"
+                                                   :disabled="projects[selectedKey].mgmtFeeFixed">
+                                            <span class="absolute right-2 text-[9px] text-slate-400 font-bold">%</span>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- 渠道推广 -->
+                                    <div class="space-y-1.5 group">
+                                        <div class="h-1 w-full bg-[#8b5cf6] rounded-full opacity-50 group-hover:opacity-100 transition-opacity"></div>
+                                        <span class="text-[10px] font-bold text-slate-500 block text-center truncate">渠道推广</span>
+                                        <div class="relative">
+                                            <input type="number" v-model.number="projects[selectedKey].costChannel" @input="onComponentCostInputChange" 
+                                                   class="w-full p-2 border border-slate-200 focus:border-[#8b5cf6] bg-white text-slate-800 font-bold font-mono text-center text-xs rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8b5cf6]/10 transition">
+                                        </div>
+                                        <div class="relative flex items-center">
+                                            <input type="number" step="0.1" :value="(projects[selectedKey].ratioChannel * 100).toFixed(1)" @change="e => updateRatio('ratioChannel', e.target.value)" 
+                                                   class="w-full p-1.5 border border-slate-200 focus:border-[#8b5cf6] bg-slate-100/50 focus:bg-white text-[#8b5cf6] font-bold font-mono text-center text-[10px] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#8b5cf6]/10 transition">
+                                            <span class="absolute right-2 text-[9px] text-slate-400 font-bold">%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div v-if="projects[selectedKey].mgmtFeeFixed" class="text-[9px] text-amber-600 font-bold leading-normal mt-2">
+                                    *该标段协议为每台设备固定100元/年，故校方分成金额及比例已锁定。
+                                </div>
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- COLUMN 2: Dynamic Analysis Chart Panel -->
+            <div class="xl:col-span-4 flex flex-col h-full space-y-6">
+                <!-- 动态解析模块 -->
+                <div class="premium-card relative flex-1 flex flex-col justify-between">
+                    
+                    <!-- Header -->
+                    <div class="flex flex-col gap-4 mb-4 shrink-0">
+                        <div>
+                            <h3 class="font-bold text-slate-800 flex items-center gap-2 text-lg">
+                                <span class="w-2 h-6 bg-indigo-500 rounded-full"></span> 
+                                运营效益结构动态解析
+                            </h3>
+                            <p class="text-sm text-slate-400 font-medium mt-1">图形化呈现，深度复核运营配比指标</p>
+                        </div>
+                        <div class="flex items-center gap-2 bg-slate-100 p-1.5 rounded-xl w-full shadow-inner">
+                            <button @click="setChartView('doughnut')" :class="chartView === 'doughnut' ? 'bg-white text-indigo-600 shadow-md' : 'text-slate-500 hover:text-slate-900'" class="flex-1 py-2.5 rounded-lg text-sm font-bold transition duration-200 flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" /></svg> 流向环
+                            </button>
+                            <button @click="setChartView('comparison')" :class="chartView === 'comparison' ? 'bg-white text-indigo-600 shadow-md' : 'text-slate-500 hover:text-slate-900'" class="flex-1 py-2.5 rounded-lg text-sm font-bold transition duration-200 flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2m0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg> 对比柱
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Canvas -->
+                    <div class="h-[220px] relative flex justify-center items-center shrink-0 w-full mt-2">
+                        <canvas id="allocationChart"></canvas>
+                        <!-- Doughnut Center Value -->
+                        <div v-show="chartView === 'doughnut'" class="absolute flex flex-col items-center justify-center pointer-events-none text-center">
+                            <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">预估年营收</span>
+                            <span class="text-2xl font-black text-slate-900 tracking-tight mt-1 font-mono">¥{{ formatMoney(currentStats.revenue) }}</span>
+                        </div>
+                        <!-- Deficit Warning Overlay -->
+                        <div v-if="chartView === 'doughnut' && currentStats.netProfit < 0" class="absolute inset-0 bg-white/95 backdrop-blur-sm z-20 flex flex-col items-center justify-center p-6 text-center rounded-2xl border border-rose-100 shadow-lg">
+                            <span class="p-3 bg-rose-50 text-rose-600 rounded-full mb-3 shadow-inner">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+                            </span>
+                            <h4 class="text-sm font-bold text-slate-800">发生结构性赤字</h4>
+                            <p class="text-xs text-slate-500 mt-2 leading-relaxed max-w-[240px]">纯利润为负（<strong class="text-rose-600">¥{{ formatMoney(currentStats.netProfit) }}</strong>），无法生成环形图。请切换至「对比柱」查看详情。</p>
+                        </div>
+                    </div>
+
+                    <!-- Legend & Cost Breakdown (Stack Vertically) -->
+                    <div class="mt-6 space-y-2 bg-slate-50/60 p-5 rounded-2xl border border-slate-150 flex flex-col justify-center shrink-0">
+                        <div class="text-xs font-extrabold text-slate-400 uppercase tracking-widest border-b border-slate-200/80 pb-2 mb-2">营业收入分配构成</div>
+                        <div class="flex items-center justify-between py-2 rounded-xl px-2 hover:bg-white transition hover:shadow-sm">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="w-3 h-3 shrink-0 rounded-full bg-[#0d9488]"></span>
+                                <span class="font-bold text-slate-700 text-sm truncate">折旧后年纯利</span>
+                            </div>
+                            <div class="text-right shrink-0 flex items-center gap-2">
+                                <span class="font-mono font-black text-sm" :class="currentStats.netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'">¥{{ formatMoney(currentStats.netProfit) }}</span>
+                                <span class="text-slate-400 font-bold text-xs w-12 text-right">({{ currentStats.revenue > 0 ? ((currentStats.netProfit / currentStats.revenue) * 100).toFixed(1) : '0' }}%)</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between py-2 rounded-xl px-2 hover:bg-white transition hover:shadow-sm">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="w-3 h-3 shrink-0 rounded-full bg-[#64748b]"></span>
+                                <span class="font-bold text-slate-700 text-sm truncate">直线折旧摊销</span>
+                            </div>
+                            <div class="text-right shrink-0 flex items-center gap-2">
+                                <span class="font-mono font-bold text-slate-800 text-sm">¥{{ formatMoney(currentStats.breakdown.amortization) }}</span>
+                                <span class="text-slate-400 font-bold text-xs w-12 text-right">({{ currentStats.revenue > 0 ? ((currentStats.breakdown.amortization / currentStats.revenue) * 100).toFixed(1) : '0' }}%)</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between py-2 rounded-xl px-2 hover:bg-white transition hover:shadow-sm">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="w-3 h-3 shrink-0 rounded-full bg-[#f43f5e]"></span>
+                                <span class="font-bold text-slate-700 text-sm truncate">水电与运维</span>
+                            </div>
+                            <div class="text-right shrink-0 flex items-center gap-2">
+                                <span class="font-mono font-bold text-slate-800 text-sm">¥{{ formatMoney(currentStats.breakdown.costOp) }}</span>
+                                <span class="text-slate-400 font-bold text-xs w-12 text-right">({{ currentStats.revenue > 0 ? ((currentStats.breakdown.costOp / currentStats.revenue) * 100).toFixed(1) : '0' }}%)</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between py-2 rounded-xl px-2 hover:bg-white transition hover:shadow-sm">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="w-3 h-3 shrink-0 rounded-full bg-[#f59e0b]"></span>
+                                <span class="font-bold text-slate-700 text-sm truncate">校方分成</span>
+                            </div>
+                            <div class="text-right shrink-0 flex items-center gap-2">
+                                <span class="font-mono font-bold text-slate-800 text-sm">¥{{ formatMoney(currentStats.breakdown.costMgmt) }}</span>
+                                <span class="text-slate-400 font-bold text-xs w-12 text-right">({{ currentStats.revenue > 0 ? ((currentStats.breakdown.costMgmt / currentStats.revenue) * 100).toFixed(1) : '0' }}%)</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between py-2 rounded-xl px-2 hover:bg-white transition hover:shadow-sm">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="w-3 h-3 shrink-0 rounded-full bg-[#8b5cf6]"></span>
+                                <span class="font-bold text-slate-700 text-sm truncate">渠道及提现费</span>
+                            </div>
+                            <div class="text-right shrink-0 flex items-center gap-2">
+                                <span class="font-mono font-bold text-slate-800 text-sm">¥{{ formatMoney(currentStats.breakdown.costChannel) }}</span>
+                                <span class="text-slate-400 font-bold text-xs w-12 text-right">({{ currentStats.revenue > 0 ? ((currentStats.breakdown.costChannel / currentStats.revenue) * 100).toFixed(1) : '0' }}%)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COLUMN 3: Gross Profit / KPI Matrix Panel -->
+            <div class="xl:col-span-4 flex flex-col h-full space-y-6">
+                <!-- Stretched 3x2 Grid for KPIs -->
+                <div class="grid grid-cols-2 grid-rows-3 gap-6 flex-1">
+                    
+                    <!-- KPI 1 -->
+                    <div class="kpi-card bg-gradient-to-br from-indigo-50/80 to-indigo-100/50 hover:border-indigo-200 flex flex-col justify-between p-5 md:p-6 group cursor-default">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="text-sm font-bold text-slate-500 uppercase tracking-wider">预期年总营收</span>
+                            <span class="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 transition-colors group-hover:bg-indigo-600 group-hover:text-white">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            </span>
+                        </div>
+                        <div class="mt-auto">
+                            <div class="text-2xl sm:text-3xl font-black text-slate-900 font-mono leading-tight group-hover:scale-[1.02] origin-left transition-transform">¥{{ formatMoney(currentStats.revenue) }}</div>
+                            <p class="text-xs text-slate-400 font-semibold mt-2 truncate">年化合同总销售额上限</p>
+                        </div>
+                    </div>
+
+                    <!-- KPI 2 -->
+                    <div class="kpi-card bg-gradient-to-br from-emerald-50/80 to-emerald-100/50 hover:border-emerald-200 flex flex-col justify-between p-5 md:p-6 group cursor-default">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="text-sm font-bold text-slate-500 uppercase tracking-wider">预期毛利率</span>
+                            <span class="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 transition-colors group-hover:bg-emerald-600 group-hover:text-white">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+                            </span>
+                        </div>
+                        <div class="mt-auto">
+                            <div class="text-2xl sm:text-3xl font-black text-slate-900 font-mono leading-tight group-hover:scale-[1.02] origin-left transition-transform">{{ (currentStats.grossMargin * 100).toFixed(1) }}%</div>
+                            <p class="text-xs text-slate-400 font-semibold mt-2 truncate">年毛利润 / 预期年收入</p>
+                        </div>
+                    </div>
+
+                    <!-- KPI 3 -->
+                    <div class="kpi-card bg-gradient-to-br from-teal-50/80 to-teal-100/50 hover:border-teal-200 flex flex-col justify-between p-5 md:p-6 group cursor-default">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="text-sm font-bold text-slate-500 uppercase tracking-wider">折旧后纯利</span>
+                            <span class="p-2 rounded-xl bg-teal-500/10 text-teal-600 transition-colors group-hover:bg-teal-600 group-hover:text-white">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                            </span>
+                        </div>
+                        <div class="mt-auto">
+                            <div class="text-2xl sm:text-3xl font-black font-mono leading-tight group-hover:scale-[1.02] origin-left transition-transform" :class="currentStats.netProfit >= 0 ? 'text-[#0d9488]' : 'text-rose-600'">
+                                ¥{{ formatMoney(currentStats.netProfit) }}
+                            </div>
+                            <p class="text-xs text-slate-400 font-semibold mt-2 truncate">扣除运营及折旧摊销</p>
+                        </div>
+                    </div>
+
+                    <!-- KPI 4 -->
+                    <div class="kpi-card bg-gradient-to-br from-violet-50/80 to-violet-100/50 hover:border-violet-200 flex flex-col justify-between p-5 md:p-6 group cursor-default">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="text-sm font-bold text-slate-500 uppercase tracking-wider">投资净利率</span>
+                            <span class="p-2 rounded-xl bg-violet-500/10 text-violet-600 transition-colors group-hover:bg-violet-600 group-hover:text-white">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
+                            </span>
+                        </div>
+                        <div class="mt-auto">
+                            <div class="text-2xl sm:text-3xl font-black text-slate-900 font-mono leading-tight group-hover:scale-[1.02] origin-left transition-transform">{{ (currentStats.netMargin * 100).toFixed(1) }}%</div>
+                            <p class="text-xs text-slate-400 font-semibold mt-2 truncate">年纯利 / 年总收入</p>
+                        </div>
+                    </div>
+
+                    <!-- KPI 5 -->
+                    <div class="kpi-card bg-gradient-to-br from-amber-50/80 to-amber-100/50 hover:border-amber-200 flex flex-col justify-between p-5 md:p-6 group cursor-default">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="text-sm font-bold text-slate-500 uppercase tracking-wider">静态 ROI</span>
+                            <span class="p-2 rounded-xl bg-amber-500/10 text-amber-600 transition-colors group-hover:bg-amber-600 group-hover:text-white">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                            </span>
+                        </div>
+                        <div class="mt-auto">
+                            <div class="text-2xl sm:text-3xl font-black text-slate-900 font-mono leading-tight group-hover:scale-[1.02] origin-left transition-transform">{{ (currentStats.roi * 100).toFixed(1) }}%</div>
+                            <p class="text-xs text-slate-400 font-semibold mt-2 truncate">年纯利 / 固定投入</p>
+                        </div>
+                    </div>
+
+                    <!-- KPI 6 -->
+                    <div class="kpi-card bg-gradient-to-br from-rose-50/80 to-rose-100/50 hover:border-rose-200 flex flex-col justify-between p-5 md:p-6 group cursor-default">
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="text-sm font-bold text-slate-500 uppercase tracking-wider">静态回本周期</span>
+                            <span class="p-2 rounded-xl bg-rose-500/10 text-rose-600 transition-colors group-hover:bg-rose-600 group-hover:text-white">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            </span>
+                        </div>
+                        <div class="mt-auto">
+                            <div class="text-2xl sm:text-3xl font-black text-slate-900 font-mono leading-tight group-hover:scale-[1.02] origin-left transition-transform">{{ currentStats.paybackPeriod.toFixed(2) }} 年</div>
+                            <p class="text-xs text-slate-400 font-semibold mt-2 truncate">固定投入 / 年毛利润</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- FULL WIDTH TABLE (Unchanged Position/Layout) -->
+        <div class="premium-card w-full">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+                <div>
+                    <h3 class="font-extrabold text-xl text-slate-800 flex items-center gap-3">
+                        <span class="w-3 h-7 bg-indigo-600 rounded-md"></span>
+                        全线洗护产品投标沙盘数据库
+                    </h3>
+                    <p class="text-sm text-slate-500 font-medium mt-2">支持点击表头按照多项指标在标书库升降序排查，高亮行即当前调参标段</p>
+                </div>
+                <span class="text-sm font-bold text-indigo-600 bg-indigo-50/80 border border-indigo-100 px-4 py-2 rounded-full inline-block">
+                    多标段联动对比
+                </span>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-150 rounded-2xl bg-white shadow-sm">
+                <table class="w-full text-base border-collapse min-w-[1000px]">
+                    <thead>
+                        <tr class="bg-slate-50/75 text-slate-600 border-b border-slate-100 text-center font-bold">
+                            <th class="px-6 py-6 cursor-pointer hover:bg-slate-100 transition-colors text-left text-sm tracking-wider" @click="sortBy('name')">
+                                项目名称 <span v-if="sortColumn === 'name'">{{ sortDirection === 1 ? '▲' : '▼' }}</span>
+                            </th>
+                            <th class="px-6 py-6 cursor-pointer hover:bg-slate-100 transition-colors text-sm tracking-wider" @click="sortBy('totalInvest')">
+                                固定投入额 (CapEx) <span v-if="sortColumn === 'totalInvest'">{{ sortDirection === 1 ? '▲' : '▼' }}</span>
+                            </th>
+                            <th class="px-6 py-6 cursor-pointer hover:bg-slate-100 transition-colors text-sm tracking-wider" @click="sortBy('revenue')">
+                                预估年收入 <span v-if="sortColumn === 'revenue'">{{ sortDirection === 1 ? '▲' : '▼' }}</span>
+                            </th>
+                            <th class="px-6 py-6 cursor-pointer hover:bg-slate-100 transition-colors text-sm tracking-wider text-rose-500" @click="sortBy('totalCost')">
+                                年运营总成本 <span v-if="sortColumn === 'totalCost'">{{ sortDirection === 1 ? '▲' : '▼' }}</span>
+                            </th>
+                            <th class="px-6 py-6 cursor-pointer hover:bg-slate-100 transition-colors text-sm tracking-wider text-indigo-600" @click="sortBy('grossProfit')">
+                                年毛利润 <span v-if="sortColumn === 'grossProfit'">{{ sortDirection === 1 ? '▲' : '▼' }}</span>
+                            </th>
+                            <th class="px-6 py-6 cursor-pointer hover:bg-slate-100 transition-colors text-sm tracking-wider text-emerald-600" @click="sortBy('netProfit')">
+                                折旧后净利 <span v-if="sortColumn === 'netProfit'">{{ sortDirection === 1 ? '▲' : '▼' }}</span>
+                            </th>
+                            <th class="px-6 py-6 cursor-pointer hover:bg-slate-100 transition-colors text-sm tracking-wider" @click="sortBy('roi')">
+                                首期 ROI <span v-if="sortColumn === 'roi'">{{ sortDirection === 1 ? '▲' : '▼' }}</span>
+                            </th>
+                            <th class="px-6 py-6 cursor-pointer hover:bg-slate-100 transition-colors text-sm tracking-wider" @click="sortBy('paybackPeriod')">
+                                回本(年) <span v-if="sortColumn === 'paybackPeriod'">{{ sortDirection === 1 ? '▲' : '▼' }}</span>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-center font-medium">
+                        <tr v-for="(stat, key) in sortedStats" :key="key" 
+                            :class="{'bg-indigo-50/60 font-bold border-l-4 border-l-indigo-500 shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)]': key === selectedKey}"
+                            @click="selectProject(key)"
+                            class="hover:bg-white hover:shadow-md hover:scale-[1.002] transition-all duration-200 cursor-pointer">
+                            <td class="px-6 py-6 text-left text-slate-900 font-bold">{{ projects[key].name }}</td>
+                            <td class="px-6 py-6 font-mono text-slate-800">¥{{ formatMoney(stat.totalInvest) }}</td>
+                            <td class="px-6 py-6 font-mono text-slate-800">¥{{ formatMoney(stat.revenue) }}</td>
+                            <td class="px-6 py-6 font-mono text-rose-500/90">¥{{ formatMoney(stat.totalCost) }}</td>
+                            <td class="px-6 py-6 font-mono text-indigo-600 font-bold">¥{{ formatMoney(stat.grossProfit) }}</td>
+                            <td class="px-6 py-6 font-mono text-emerald-600 font-extrabold">¥{{ formatMoney(stat.netProfit) }}</td>
+                            <td class="px-6 py-6 font-mono text-slate-800 font-semibold">{{ (stat.roi * 100).toFixed(1) }}%</td>
+                            <td class="px-6 py-6 font-mono text-slate-800 font-semibold">{{ stat.paybackPeriod.toFixed(2) }} 年</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-8 bg-slate-50 border border-slate-100 rounded-2xl p-6 text-sm text-slate-500 leading-relaxed space-y-3 font-semibold">
+                <div class="flex items-center gap-2 text-slate-800 font-bold text-base mb-3">
+                    <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    财务推演计算公式规则说明 (三维输入版)
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5 pl-8 list-decimal">
+                    <div>1. <span class="font-bold text-slate-700">运营年毛利润</span> = 预期年营业收入 - 年度运营总成本</div>
+                    <div>2. <span class="font-bold text-slate-700">折旧与摊销</span> = 固定投入总额 (CapEx) ÷ 特许经营期限 (采用直线折旧法)</div>
+                    <div>3. <span class="font-bold text-slate-700">折旧后年纯利润</span> = 运营年毛利润 - 年折旧与摊销额</div>
+                    <div>4. <span class="font-bold text-slate-700">首期静态 ROI</span> = 折旧后年纯利润 ÷ 固定投入总额</div>
+                    <div>5. <span class="font-bold text-slate-700">静态回本周期</span> = 固定投入总额 ÷ 运营年毛利润</div>
+                    <div>6. <span class="font-bold text-slate-700">生均服务密度</span> = 标书学生总人数 ÷ 标书拟装机量</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- HIDDEN PDF EXPORT TEMPLATE -->
+    <div id="pdf-report-template" style="position: absolute; left: -9999px; width: 1120px; padding: 45px; background: white; color: #1e293b; font-family: sans-serif; box-sizing: border-box;">
+        <div style="border-bottom: 3px solid #4f46e5; padding-bottom: 24px; margin-bottom: 30px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="font-size: 11px; font-weight: 800; color: #4f46e5; letter-spacing: 2px;">共享洗护项目标书综合论证意见书</span>
+                <span style="font-size: 11px; color: #64748b; font-weight: 600;">测算审计期：{{ currentFormattedDate }}</span>
+            </div>
+            <h1 style="font-size: 30px; font-weight: 800; color: #0f172a; margin-top: 12px; letter-spacing: -0.5px;">校园共享洗护标段投标可行性论证报告</h1>
+            <p style="font-size: 13px; color: #64748b; margin-top: 4px; font-weight: 500;">诊断评估标段：<strong style="color: #4f46e5;">{{ projects[selectedKey].name }}</strong> (三参数主动模拟运算)</p>
+        </div>
+
+        <div style="background: #0f172a; color: white; padding: 24px; border-radius: 16px; margin-bottom: 30px; box-shadow: 0 4px 12px rgba(15,23,42,0.15);">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 12px; margin-bottom: 15px;">
+                <h3 style="font-size: 14px; font-weight: 800; color: #818cf8; letter-spacing: 1px; display: flex; align-items: center; gap: 8px;">
+                    <span style="width: 4px; height: 16px; background: #6366f1; display: inline-block; border-radius: 2px;"></span>
+                    一、项目投标准入核心评价意见
+                </h3>
+                <span style="font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 9999px;" :class="decisionReport.levelClass">
+                    标段评级：{{ decisionReport.recommendation }}
+                </span>
+            </div>
+            <p style="font-size: 12px; color: #cbd5e1; line-height: 1.8; text-align: justify; font-weight: 500;">
+                {{ decisionReport.suggestion }}
+            </p>
+        </div>
+
+        <div style="margin-bottom: 30px;">
+            <h3 style="font-size: 14px; font-weight: 800; color: #1e293b; letter-spacing: 1px; margin-bottom: 15px; border-left: 4px solid #4f46e5; padding-left: 10px;">
+                二、标书规划物理空间及生均容量审计
+            </h3>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+                <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; background: #f8fafc;">
+                    <span style="font-size: 11px; color: #64748b; font-weight: 600;">生均服务密度比率</span>
+                    <div style="font-size: 18px; font-weight: 800; color: #0f172a; margin-top: 6px;">1 台 / {{ formatMoney(currentStats.studentsPerDevice) }} 人</div>
+                    <p style="font-size: 10px; color: #64748b; margin-top: 6px; border-top: 1px dashed #cbd5e1; padding-top: 6px; font-weight: 500;">
+                        诊断：<strong style="color: #4f46e5;">{{ densityFeedback.text }}</strong>
+                    </p>
+                </div>
+                <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; background: #f8fafc;">
+                    <span style="font-size: 11px; color: #64748b; font-weight: 600;">日均保本频次 (Break-Even)</span>
+                    <div style="font-size: 18px; font-weight: 800; color: #ea580c; margin-top: 6px;">{{ currentStats.breakEvenFreq.toFixed(2) }} 次 / 天 / 台</div>
+                    <p style="font-size: 10px; color: #64748b; margin-top: 6px; border-top: 1px dashed #cbd5e1; padding-top: 6px; font-weight: 500;">
+                        预估占实际需求：<strong style="color: #ea580c;">{{ currentStats.freq > 0 ? ((currentStats.breakEvenFreq / currentStats.freq) * 100).toFixed(0) : '0' }}%</strong>
+                    </p>
+                </div>
+                <div style="border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; background: #f8fafc;">
+                    <span style="font-size: 11px; color: #64748b; font-weight: 600;">合同安全边际（盈利年限）</span>
+                    <div style="font-size: 18px; font-weight: 800; color: #16a34a; margin-top: 6px;">{{ currentStats.safetyBufferYears.toFixed(2) }} 年</div>
+                    <p style="font-size: 10px; color: #64748b; margin-top: 6px; border-top: 1px dashed #cbd5e1; padding-top: 6px; font-weight: 500;">
+                        标期合同上限：<strong style="color: #16a34a;">{{ projects[selectedKey].contractYears }} 年</strong>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 30px;">
+            <h3 style="font-size: 14px; font-weight: 800; color: #1e293b; letter-spacing: 1px; margin-bottom: 15px; border-left: 4px solid #4f46e5; padding-left: 10px;">
+                三、标段单项财务及收支精细化指标
+            </h3>
+            <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px;">
+                <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center;">
+                    <div style="font-size: 10px; color: #64748b; font-weight: 600;">预期年总收入</div>
+                    <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-top: 4px;">¥{{ formatMoney(currentStats.revenue) }}</div>
+                </div>
+                <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center;">
+                    <div style="font-size: 10px; color: #64748b; font-weight: 600;">年运营总成本</div>
+                    <div style="font-size: 14px; font-weight: 800; color: #e11d48; margin-top: 4px;">¥{{ formatMoney(currentStats.totalCost) }}</div>
+                </div>
+                <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center;">
+                    <div style="font-size: 10px; color: #64748b; font-weight: 600;">前期固定投入</div>
+                    <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-top: 4px;">¥{{ formatMoney(currentStats.totalInvest) }}</div>
+                </div>
+                <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center;">
+                    <div style="font-size: 10px; color: #64748b; font-weight: 600;">折旧后年纯利</div>
+                    <div style="font-size: 14px; font-weight: 800; color: #16a34a; margin-top: 4px;">¥{{ formatMoney(currentStats.netProfit) }}</div>
+                </div>
+                <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center;">
+                    <div style="font-size: 10px; color: #64748b; font-weight: 600;">静态回报(ROI)</div>
+                    <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-top: 4px;">{{ (currentStats.roi * 100).toFixed(1) }}%</div>
+                </div>
+                <div style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: center;">
+                    <div style="font-size: 10px; color: #64748b; font-weight: 600;">静态回收期</div>
+                    <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-top: 4px;">{{ currentStats.paybackPeriod.toFixed(2) }} 年</div>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 40px;">
+            <h3 style="font-size: 14px; font-weight: 800; color: #1e293b; letter-spacing: 1px; margin-bottom: 12px; border-left: 4px solid #4f46e5; padding-left: 10px;">
+                四、全线标的联审对比测算库
+            </h3>
+            <table style="width: 100%; font-size: 11px; border-collapse: collapse; text-align: center; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
+                <thead>
+                    <tr style="background: #f1f5f9; color: #475569; font-weight: bold; border-bottom: 1px solid #e2e8f0;">
+                        <th style="padding: 12px; text-align: left;">项目品类</th>
+                        <th style="padding: 12px;">前期固定投入</th>
+                        <th style="padding: 12px;">预估年总收入</th>
+                        <th style="padding: 12px; color: #e11d48;">年运营总成本</th>
+                        <th style="padding: 12px; color: #4f46e5;">运营年毛利润</th>
+                        <th style="padding: 12px; color: #16a34a;">折旧后年纯利</th>
+                        <th style="padding: 12px;">首期静态 ROI</th>
+                        <th style="padding: 12px;">回收期(年)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="(stat, key) in allStats" :key="key" 
+                        :style="key === selectedKey ? 'background-color: #f0fdf4; font-weight: bold;' : 'border-bottom: 1px solid #f1f5f9;'">
+                        <td style="padding: 10px; text-align: left; color: #0f172a;">{{ projects[key].name }}</td>
+                        <td style="padding: 10px; font-family: monospace;">¥{{ formatMoney(stat.totalInvest) }}</td>
+                        <td style="padding: 10px; font-family: monospace;">¥{{ formatMoney(stat.revenue) }}</td>
+                        <td style="padding: 10px; font-family: monospace; color: #e11d48;">¥{{ formatMoney(stat.totalCost) }}</td>
+                        <td style="padding: 10px; font-family: monospace; color: #4f46e5;">¥{{ formatMoney(stat.grossProfit) }}</td>
+                        <td style="padding: 10px; font-family: monospace; color: #16a34a;">¥{{ formatMoney(stat.netProfit) }}</td>
+                        <td style="padding: 10px;">{{ (stat.roi * 100).toFixed(1) }}%</td>
+                        <td style="padding: 10px;">{{ stat.paybackPeriod.toFixed(2) }}年</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div style="border-top: 1px solid #e2e8f0; padding-top: 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px;">
+            <div>
+                <span style="font-size: 10px; color: #64748b; font-weight: 600;">标段编制复核人（财务组）：</span>
+                <div style="border-bottom: 1px solid #cbd5e1; height: 35px; margin-top: 8px;"></div>
+            </div>
+            <div>
+                <span style="font-size: 10px; color: #64748b; font-weight: 600;">商务部会签审批人：</span>
+                <div style="border-bottom: 1px solid #cbd5e1; height: 35px; margin-top: 8px;"></div>
+            </div>
+            <div>
+                <span style="font-size: 10px; color: #64748b; font-weight: 600;">最终投决负责人签章：</span>
+                <div style="border-bottom: 1px solid #cbd5e1; height: 35px; margin-top: 8px;"></div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const { createApp, ref, computed, onMounted, nextTick } = Vue;
+    const { jsPDF } = window.jspdf;
+
+    createApp({
+        setup() {
+            const toast = ref({
+                show: false,
+                message: "",
+                type: "success"
+            });
+
+            const triggerToast = (msg, type = "success") => {
+                toast.value.message = msg;
+                toast.value.type = type;
+                toast.value.show = true;
+                setTimeout(() => {
+                    toast.value.show = false;
+                }, 4000);
+            };
+
+            const defaultProjects = {
+                p1: { 
+                    name: "集中式洗衣机", students: 10000, count: 200, 
+                    revenue: 810000, totalInvest: 750000, totalCost: 445500,
+                    costOp: 243000, costMgmt: 121500, costChannel: 81000,
+                    days: 270, contractYears: 3, freq: 5.0, price: 3.0,
+                    equipPrice: 3000, otherInvest: 150000,
+                    ratioOp: 0.30, ratioMgmt: 0.15, ratioChannel: 0.10,
+                    mgmtFeeFixed: false
+                },
+                p2: { 
+                    name: "入户式洗衣机", students: 10000, count: 1600, 
+                    revenue: 907200, totalInvest: 1600000, totalCost: 386800,
+                    costOp: 136080, costMgmt: 160000, costChannel: 90720,
+                    days: 270, contractYears: 8, freq: 0.7, price: 3.0,
+                    equipPrice: 1000, otherInvest: 0,
+                    ratioOp: 0.15, ratioMgmt: 0.0, ratioChannel: 0.10,
+                    mgmtFeeFixed: true
+                },
+                p3: { 
+                    name: "公共电吹风", students: 10000, count: 200, 
+                    revenue: 540000, totalInvest: 120000, totalCost: 270000,
+                    costOp: 135000, costMgmt: 81000, costChannel: 54000,
+                    days: 270, contractYears: 3, freq: 10.0, price: 1.0,
+                    equipPrice: 300, otherInvest: 60000,
+                    ratioOp: 0.25, ratioMgmt: 0.15, ratioChannel: 0.10,
+                    mgmtFeeFixed: false
+                },
+                p4: { 
+                    name: "校园直饮水机", students: 10000, count: 100, 
+                    revenue: 432000, totalInvest: 450000, totalCost: 237600,
+                    costOp: 151200, costMgmt: 43200, costChannel: 43200,
+                    days: 270, contractYears: 3, freq: 80.0, price: 0.2,
+                    equipPrice: 4500, otherInvest: 0,
+                    ratioOp: 0.35, ratioMgmt: 0.10, ratioChannel: 0.10,
+                    mgmtFeeFixed: false
+                },
+                p5: { 
+                    name: "集中浴室淋浴", students: 10000, count: 500, 
+                    revenue: 2160000, totalInvest: 4000000, totalCost: 972000,
+                    costOp: 432000, costMgmt: 324000, costChannel: 216000,
+                    days: 270, contractYears: 5, freq: 8.0, price: 2.0,
+                    equipPrice: 0, otherInvest: 4000000,
+                    ratioOp: 0.20, ratioMgmt: 0.15, ratioChannel: 0.10,
+                    mgmtFeeFixed: false
+                },
+                p6: { 
+                    name: "宿舍入户淋浴", students: 10000, count: 2000, 
+                    revenue: 2700000, totalInvest: 6000000, totalCost: 1215000,
+                    costOp: 540000, costMgmt: 405000, costChannel: 270000,
+                    days: 270, contractYears: 8, freq: 2.5, price: 2.0,
+                    equipPrice: 0, otherInvest: 6000000,
+                    ratioOp: 0.20, ratioMgmt: 0.15, ratioChannel: 0.10,
+                    mgmtFeeFixed: false
+                }
+            };
+
+            const projects = ref(JSON.parse(JSON.stringify(defaultProjects)));
+            const selectedKey = ref('p1');
+            const activeTab = ref('revenue'); 
+            const chartView = ref('doughnut'); 
+            const sortColumn = ref('netProfit');
+            const sortDirection = ref(-1); 
+            const isExporting = ref(false);
+
+            let allocationChartInst = null;
+
+            const currentFormattedDate = computed(() => {
+                const d = new Date();
+                return `${d.getFullYear()}年${String(d.getMonth() + 1).padStart(2, '0')}月${String(d.getDate()).padStart(2, '0')}日`;
+            });
+
+            const allStats = computed(() => {
+                const stats = {};
+                for (const key in projects.value) {
+                    const p = projects.value[key];
+                    
+                    const revenue = p.revenue || 0;
+                    const totalInvest = p.totalInvest || 0;
+                    const totalCost = p.totalCost || 0;
+                    
+                    const grossProfit = revenue - totalCost;
+                    const grossMargin = revenue > 0 ? (grossProfit / revenue) : 0;
+                    
+                    const contractYears = p.contractYears > 0 ? p.contractYears : 1;
+                    const amortization = totalInvest / contractYears;
+                    const netProfit = grossProfit - amortization;
+                    const netMargin = revenue > 0 ? (netProfit / revenue) : 0;
+                    
+                    const roi = totalInvest > 0 ? (netProfit / totalInvest) : 0;
+                    const paybackPeriod = grossProfit > 0 ? (totalInvest / grossProfit) : 99;
+
+                    const studentsPerDevice = p.count > 0 ? (p.students / p.count) : 0;
+
+                    const breakEvenRevenue = totalCost + amortization;
+                    const breakEvenRatio = revenue > 0 ? (breakEvenRevenue / revenue) : 0;
+                    const breakEvenFreq = p.freq * breakEvenRatio;
+
+                    const safetyBufferYears = contractYears - paybackPeriod;
+
+                    stats[key] = {
+                        totalInvest, revenue, totalCost, grossProfit, grossMargin,
+                        netProfit, netMargin, roi, paybackPeriod,
+                        studentsPerDevice, breakEvenFreq, safetyBufferYears,
+                        breakdown: {
+                            revenue,
+                            amortization,
+                            costOp: p.costOp || 0,
+                            costMgmt: p.costMgmt || 0,
+                            costChannel: p.costChannel || 0,
+                            netProfit
+                        }
+                    };
+                }
+                return stats;
+            });
+
+            const currentStats = computed(() => allStats.value[selectedKey.value]);
+
+            const sortedStats = computed(() => {
+                const keys = Object.keys(allStats.value);
+                return keys.sort((a, b) => {
+                    let valA = allStats.value[a][sortColumn.value];
+                    let valB = allStats.value[b][sortColumn.value];
+                    
+                    if (sortColumn.value === 'name') {
+                        valA = projects.value[a].name;
+                        valB = projects.value[b].name;
+                        return valA.localeCompare(valB, 'zh') * sortDirection.value;
+                    }
+                    return (valA - valB) * sortDirection.value;
+                }).reduce((obj, key) => {
+                    obj[key] = allStats.value[key];
+                    return obj;
+                }, {});
+            });
+
+            const densityFeedback = computed(() => {
+                const ratio = currentStats.value.studentsPerDevice;
+                const name = projects.value[selectedKey.value].name;
+
+                if (name.includes("入户式洗衣机")) {
+                    if (ratio < 4) return { text: "配比密度较高，易面临设备高周转、低利用风险" };
+                    if (ratio <= 10) return { text: "黄金配置区间（约 5~8人/台），生均利用率极高" };
+                    return { text: "配置比例偏低，学生排队可能导致体验不佳" };
+                } else if (name.includes("集中式洗衣机") || name.includes("公共电吹风")) {
+                    if (ratio < 40) return { text: "高配过密，容易产生设备闲置与回收期拖长" };
+                    if (ratio <= 80) return { text: "集中定点标准黄金区间，使用频次分布饱满" };
+                    return { text: "点位供给不足，学生投诉率存在潜在风险" };
+                } else if (name.includes("校园直饮水机")) {
+                    if (ratio < 50) return { text: "点位部署过密，容易缩短滤芯更换和管道损耗期" };
+                    if (ratio <= 150) return { text: "直饮水典型配比配比率（推荐100人/台上下）" };
+                    return { text: "饮水配比点极度缺乏，需紧急增加标书配置建议" };
+                } else {
+                    if (ratio < 15) return { text: "过度配建，热水热能消耗与管道回水散热压力大" };
+                    if (ratio <= 35) return { text: "典型集中浴室标准规划，盈利曲线最平稳" };
+                    return { text: "洗淋排队高峰频次高，直接影响学子洗浴口碑" };
+                }
+            });
+
+            const decisionReport = computed(() => {
+                const stats = currentStats.value;
+                const p = projects.value[selectedKey.value];
+                const realFreq = p.freq;
+                const limitFreq = stats.breakEvenFreq;
+                const buffer = stats.safetyBufferYears;
+
+                if (stats.netProfit < 0 || buffer <= 0) {
+                    return {
+                        recommendation: "建议审慎投标 (NO-GO)",
+                        levelClass: "bg-rose-500/20 text-rose-400 border border-rose-500/30",
+                        suggestion: `【红色高危警示】经审计，该品类在合同特许期(${p.contractYears}年)内根本无法回收前期投入，预计累计产生亏损 ¥${formatMoney(Math.abs(stats.netProfit))}。主要原因是年运营成本偏高或固定资产投资额过度。由于生均利用率盈亏线过高，保本所需日频次为 ${limitFreq.toFixed(1)}次，已超出常态区间。建议向校方申请调整经营分成模式，争取将分成扣点比率降低 5~10%，或精简硬件投资总造价，否则建议战略性弃标。`
+                    };
+                }
+
+                if (buffer < 1.5 || realFreq < limitFreq * 1.25) {
+                    return {
+                        recommendation: "可投标但需争取改良条款 (CAUTION)",
+                        levelClass: "bg-amber-500/20 text-amber-400 border border-amber-500/30",
+                        suggestion: `【黄色谨慎预警】该标段具备赢利空间，但财务安全边界偏窄。前期资产投资折旧摊销完毕后，至合同结束前的纯利回收安全窗口仅剩 ${buffer.toFixed(1)}年。为防范因改造成本失控导致投资沉没风险，在商务答辩时应切忌盲目抬高校方分成比率，同时务必控制管道基建成本。`
+                    };
+                }
+
+                return {
+                    recommendation: "积极响应投标 (STRONGLY RECOMMENDED)",
+                    levelClass: "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30",
+                    suggestion: `【绿色优质标的】该标段可行性优秀，预计运营第 ${stats.paybackPeriod.toFixed(1)}年 即可完全收回首期固定投资。合同期内可沉淀长达 ${buffer.toFixed(1)}年 的无折旧纯利回收期，静态 ROI 极为强劲。财务与商务团队应即刻跟进，组织优势商务条款积极响应本项招标！`
+                };
+            });
+
+            const onRevenueInputChange = () => {
+                const p = projects.value[selectedKey.value];
+                const denominator = p.count * p.price * p.days;
+                if (denominator > 0) {
+                    p.freq = p.revenue / denominator;
+                }
+                p.costOp = Math.round(p.revenue * p.ratioOp);
+                if (!p.mgmtFeeFixed) p.costMgmt = Math.round(p.revenue * p.ratioMgmt);
+                p.costChannel = Math.round(p.revenue * p.ratioChannel);
+                p.totalCost = p.costOp + p.costMgmt + p.costChannel;
+                recalc();
+            };
+
+            const onPriceOrFreqChange = () => {
+                const p = projects.value[selectedKey.value];
+                p.revenue = p.count * p.price * p.freq * p.days;
+                
+                p.costOp = Math.round(p.revenue * p.ratioOp);
+                if (!p.mgmtFeeFixed) p.costMgmt = Math.round(p.revenue * p.ratioMgmt);
+                p.costChannel = Math.round(p.revenue * p.ratioChannel);
+                p.totalCost = p.costOp + p.costMgmt + p.costChannel;
+                
+                recalc();
+            };
+
+            const onCountOrDaysChange = () => {
+                const p = projects.value[selectedKey.value];
+                p.revenue = p.count * p.price * p.freq * p.days;
+                p.totalInvest = (p.count * p.equipPrice) + p.otherInvest;
+                if (p.mgmtFeeFixed) p.costMgmt = p.count * 100;
+                
+                p.costOp = Math.round(p.revenue * p.ratioOp);
+                if (!p.mgmtFeeFixed) p.costMgmt = Math.round(p.revenue * p.ratioMgmt);
+                p.costChannel = Math.round(p.revenue * p.ratioChannel);
+                p.totalCost = p.costOp + p.costMgmt + p.costChannel;
+                
+                recalc();
+            };
+
+            const onInvestInputChange = () => {
+                const p = projects.value[selectedKey.value];
+                p.otherInvest = p.totalInvest - (p.count * p.equipPrice);
+                recalc();
+            };
+
+            const onInvestBreakdownChange = () => {
+                const p = projects.value[selectedKey.value];
+                p.totalInvest = (p.count * p.equipPrice) + p.otherInvest;
+                recalc();
+            };
+
+            const onCostInputChange = () => {
+                const p = projects.value[selectedKey.value];
+                
+                if (p.mgmtFeeFixed) {
+                    p.costMgmt = p.count * 100;
+                    const remaining = Math.max(0, p.totalCost - p.costMgmt);
+                    let sumRatio = p.ratioOp + p.ratioChannel;
+                    if (sumRatio <= 0) { p.ratioOp = 0.6; p.ratioChannel = 0.4; sumRatio = 1; }
+                    
+                    p.costOp = Math.round(remaining * (p.ratioOp / sumRatio));
+                    p.costChannel = Math.round(remaining * (p.ratioChannel / sumRatio));
+                } else {
+                    let sumRatio = p.ratioOp + p.ratioMgmt + p.ratioChannel;
+                    if (sumRatio <= 0) { p.ratioOp = 0.5; p.ratioMgmt = 0.3; p.ratioChannel = 0.2; sumRatio = 1; }
+                    
+                    p.costOp = Math.round(p.totalCost * (p.ratioOp / sumRatio));
+                    p.costMgmt = Math.round(p.totalCost * (p.ratioMgmt / sumRatio));
+                    p.costChannel = Math.round(p.totalCost * (p.ratioChannel / sumRatio));
+                }
+                
+                if (p.revenue > 0) {
+                    p.ratioOp = p.costOp / p.revenue;
+                    p.ratioMgmt = p.costMgmt / p.revenue;
+                    p.ratioChannel = p.costChannel / p.revenue;
+                }
+                recalc();
+            };
+
+            const onComponentCostInputChange = () => {
+                const p = projects.value[selectedKey.value];
+                if (p.mgmtFeeFixed) {
+                    p.costMgmt = p.count * 100; 
+                }
+                p.totalCost = (p.costOp || 0) + (p.costMgmt || 0) + (p.costChannel || 0);
+                
+                if (p.revenue > 0) {
+                    p.ratioOp = (p.costOp || 0) / p.revenue;
+                    p.ratioMgmt = (p.costMgmt || 0) / p.revenue;
+                    p.ratioChannel = (p.costChannel || 0) / p.revenue;
+                }
+                recalc();
+            };
+
+            const updateRatio = (field, pctValue) => {
+                const p = projects.value[selectedKey.value];
+                let val = parseFloat(pctValue);
+                if (isNaN(val)) val = 0;
+                p[field] = val / 100;
+                
+                if (p.revenue > 0) {
+                    if (field === 'ratioOp') p.costOp = Math.round(p.revenue * p.ratioOp);
+                    if (field === 'ratioMgmt' && !p.mgmtFeeFixed) p.costMgmt = Math.round(p.revenue * p.ratioMgmt);
+                    if (field === 'ratioChannel') p.costChannel = Math.round(p.revenue * p.ratioChannel);
+                }
+                p.totalCost = (p.costOp || 0) + (p.costMgmt || 0) + (p.costChannel || 0);
+                recalc();
+            };
+
+            const formatMoney = (val) => {
+                if (typeof val !== 'number') return "0";
+                return val.toLocaleString('zh-CN', { maximumFractionDigits: 0 });
+            };
+
+            const selectProject = (key) => {
+                selectedKey.value = key;
+                updateCharts();
+                triggerToast(`已成功载入：${projects.value[key].name} 测算环境`);
+            };
+
+            const sortBy = (column) => {
+                if (sortColumn.value === column) {
+                    sortDirection.value *= -1;
+                } else {
+                    sortColumn.value = column;
+                    sortDirection.value = -1; 
+                }
+            };
+
+            const recalc = () => {
+                nextTick(() => {
+                    updateCharts();
+                });
+            };
+
+            const resetDefaults = () => {
+                projects.value = JSON.parse(JSON.stringify(defaultProjects));
+                recalc();
+                triggerToast("所有产品线指标已恢复至行业基准线");
+            };
+
+            const setChartView = (view) => {
+                chartView.value = view;
+                recalc();
+            };
+
+            const updateCharts = () => {
+                const canvas = document.getElementById('allocationChart');
+                if (!canvas) return;
+                
+                const ctx = canvas.getContext('2d');
+                if (allocationChartInst) allocationChartInst.destroy();
+
+                const stat = currentStats.value;
+
+                if (chartView.value === 'doughnut') {
+                    const netProfitVal = Math.max(0, stat.netProfit);
+                    const values = [
+                        netProfitVal,
+                        stat.breakdown.amortization,
+                        stat.breakdown.costOp,
+                        stat.breakdown.costMgmt,
+                        stat.breakdown.costChannel
+                    ];
+                    
+                    const labels = ['折旧后年纯利', '折旧与摊销', '水电运维成本', '校方分成/管理费', '渠道及提现成本'];
+                    const colors = ['#0d9488', '#64748b', '#f43f5e', '#f59e0b', '#8b5cf6'];
+
+                    allocationChartInst = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                data: values,
+                                backgroundColor: colors,
+                                borderWidth: 4,
+                                borderColor: '#ffffff',
+                                hoverOffset: 6,
+                                borderRadius: 4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            cutout: '70%',
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: '#1e293b',
+                                    titleFont: { family: 'Inter', size: 14, weight: 'bold' },
+                                    bodyFont: { family: 'Inter', size: 13 },
+                                    padding: 14,
+                                    cornerRadius: 8,
+                                    callbacks: {
+                                        label: function(context) {
+                                            const label = context.label || '';
+                                            const value = context.raw || 0;
+                                            const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                            const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                            return `${label}: ¥${value.toLocaleString(undefined, {maximumFractionDigits: 0})} (${percentage}%)`;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                } else {
+                    const values = [
+                        stat.revenue,
+                        stat.totalCost,
+                        stat.breakdown.amortization,
+                        stat.netProfit
+                    ];
+                    const labels = ['年收入总额', '年运营总成本', '折旧摊销项', '折旧后净纯利'];
+                    const colors = ['#6366f1', '#f43f5e', '#64748b', stat.netProfit >= 0 ? '#0d9488' : '#e11d48'];
+
+                    allocationChartInst = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                data: values,
+                                backgroundColor: colors,
+                                borderRadius: 8,
+                                borderWidth: 0,
+                                maxBarThickness: 50
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    grid: { color: '#f1f5f9' },
+                                    ticks: {
+                                        color: '#64748b',
+                                        font: { family: 'Inter', size: 12 },
+                                        callback: function(value) {
+                                            return '¥' + value.toLocaleString();
+                                        }
+                                    }
+                                },
+                                x: {
+                                    grid: { display: false },
+                                    ticks: {
+                                        color: '#475569',
+                                        font: { family: 'Inter', size: 12, weight: 'bold' }
+                                    }
+                                }
+                            },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: '#1e293b',
+                                    titleFont: { family: 'Inter', size: 14, weight: 'bold' },
+                                    bodyFont: { family: 'Inter', size: 13 },
+                                    padding: 14,
+                                    cornerRadius: 8,
+                                    callbacks: {
+                                        label: function(context) {
+                                            const value = context.raw || 0;
+                                            return `金额: ¥${value.toLocaleString(undefined, {maximumFractionDigits: 0})}`;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            };
+
+            const exportToPDF = async () => {
+                const loadingOverlay = document.getElementById('loading-overlay');
+                loadingOverlay.style.display = 'flex';
+
+                try {
+                    await new Promise(resolve => setTimeout(resolve, 850));
+
+                    const element = document.getElementById('pdf-report-template');
+                    
+                    const canvas = await html2canvas(element, {
+                        scale: 2.2,
+                        useCORS: true,
+                        allowTaint: true,
+                        backgroundColor: '#ffffff',
+                        logging: false
+                    });
+
+                    const imgData = canvas.toDataURL('image/png');
+                    const pdf = new jsPDF('l', 'mm', 'a4'); 
+                    
+                    const pdfWidth = pdf.internal.pageSize.getWidth();
+                    const pdfHeight = pdf.internal.pageSize.getHeight();
+                    const imgWidth = canvas.width;
+                    const imgHeight = canvas.height;
+                    const ratio = Math.min(pdfWidth / imgWidth, pdfHeight / imgHeight);
+                    const imgX = (pdfWidth - imgWidth * ratio) / 2;
+                    const imgY = (pdfHeight - imgHeight * ratio) / 2; 
+
+                    pdf.addImage(imgData, 'PNG', imgX, imgY, imgWidth * ratio, imgHeight * ratio);
+                    
+                    const cleanProjName = projects.value[selectedKey.value].name.replace(/\s+/g, '');
+                    pdf.save(`共享洗护标段可行性论证报告_${cleanProjName}_${new Date().toISOString().slice(0,10)}.pdf`);
+                    
+                    triggerToast("报告导出成功！专业级项目投标评估意见书已触发自动下载。");
+                } catch (error) {
+                    console.error('PDF export failed:', error);
+                    triggerToast("PDF 编译渲染异常，请直接截图保存或检查浏览器环境。", "error");
+                } finally {
+                    loadingOverlay.style.display = 'none';
+                }
+            };
+
+            onMounted(() => {
+                updateCharts();
+            });
+
+            return {
+                projects, selectedKey, activeTab, allStats, currentStats, sortedStats,
+                formatMoney, selectProject, sortBy, recalc, resetDefaults,
+                exportToPDF, isExporting, toast, triggerToast, sortColumn, sortDirection,
+                updateCharts, chartView, setChartView, densityFeedback, decisionReport, currentFormattedDate,
+                onPriceOrFreqChange, onInvestBreakdownChange, onCountOrDaysChange,
+                onRevenueInputChange, onInvestInputChange, onCostInputChange, onComponentCostInputChange, updateRatio
+            };
+        }
+    }).mount('#app');
+</script>
+
+</body>
+</html>
